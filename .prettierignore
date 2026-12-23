@@ -1,0 +1,13 @@
+# Thư viện, file build và file sinh tự động
+node_modules/
+dist/
+out/
+.next/
+data/
+package-lock.json
+**/src/generated/
+**/next-env.d.ts
+**/prisma/migrations/
+# Dữ liệu lớn: nội dung khóa học, gói âm thanh, tài liệu
+**/prisma/content/
+**/public/

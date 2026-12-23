@@ -1,0 +1,15 @@
+{
+    "name": "@swj/shared",
+    "version": "1.0.0",
+    "private": true,
+    "main": "dist/index.js",
+    "types": "dist/index.d.ts",
+    "scripts": {
+        "build": "tsc -p tsconfig.json",
+        "test": "node --test test/*.test.mjs"
+    },
+    "devDependencies": {
+        "@types/node": "^22.20.8",
+        "typescript": "^7.0.2"
+    }
+}

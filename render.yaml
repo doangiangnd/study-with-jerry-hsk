@@ -1,0 +1,53 @@
+# Render Blueprint (https://render.com/docs/blueprint-spec) · Study with Jerry · Tiếng Trung HSK
+#
+# Một web service Node, không Docker: NestJS phục vụ cả API lẫn giao diện Next.js đã build tĩnh trên cùng tên miền.
+#
+# Cách dùng:
+#   1. Render Dashboard > New > Blueprint > chọn repo này (nhánh main).
+#   2. Render hỏi giá trị cho DATABASE_URL và ADMIN_PASSWORD (đánh dấu sync: false bên dưới) > Apply.
+#   3. Mở https://<tên-service>.onrender.com/healthz thấy {"status":"ok"} là xong.
+#
+# Service đã tạo tay từ trước: vào Settings đặt Build Command, Start Command, Health Check Path giống bên dưới,
+# hoặc tạo Blueprint với cùng tên service để Render nhận quản lý service đó.
+services:
+  - type: web
+    name: study-with-jerry-hsk-web
+    runtime: node
+    region: singapore
+    # free: tự ngủ sau 15 phút không có người dùng; lần mở đầu sau đó chờ khoảng 30-60 giây để server khởi động.
+    plan: free
+    branch: main
+    autoDeploy: true
+    # Cài cả devDependencies (TypeScript, Next.js cần để build), rồi build shared -> API -> giao diện.
+    buildCommand: npm ci --include=dev && npm run build
+    # Cập nhật bảng (prisma migrate deploy, chỉ chạy migration mới) rồi chạy server trên cổng $PORT do Render cấp.
+    startCommand: npm start
+    healthCheckPath: /healthz
+    # Chỉ sửa tài liệu thì không deploy lại.
+    buildFilter:
+      ignoredPaths:
+        - '**/*.md'
+        - Makefile
+        - docker-compose.yml
+        - Dockerfile
+        - .dockerignore
+        - .editorconfig
+        - .prettierrc.json
+        - .prettierignore
+        - '.github/**'
+    envVars:
+      - key: NODE_VERSION
+        value: '22'
+      - key: NODE_ENV
+        value: production
+      # Chuỗi kết nối PostgreSQL, ví dụ Neon: postgres://user:pass@host/db?sslmode=require
+      # Dùng một database riêng, không dùng chung với web tiếng Nhật. Bảng nằm trong schema "app".
+      - key: DATABASE_URL
+        sync: false
+      # Mật khẩu tài khoản "admin", từ 12 ký tự. Đổi giá trị này rồi deploy lại là đặt lại mật khẩu admin
+      # (đăng xuất mọi phiên admin). Giữ nguyên thì mật khẩu admin tự đổi trên web vẫn được giữ.
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Số kết nối database tối đa của server (gói free của Neon/Render Postgres nên để nhỏ).
+      - key: DATABASE_POOL
+        value: '5'

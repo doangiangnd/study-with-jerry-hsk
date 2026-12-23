@@ -1,0 +1,246 @@
+// Database của Study with Jerry. Đổi schema: npx prisma migrate dev --name <tên> (trong apps/api).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  LEARNER
+}
+
+enum UserStatus {
+  /// Tự đăng ký, chờ admin duyệt.
+  PENDING
+  ACTIVE
+  DISABLED
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+}
+
+model User {
+  id                 Int        @id @default(autoincrement())
+  /// Chữ thường, không dấu; dùng để đăng nhập.
+  username           String     @unique @db.VarChar(30)
+  displayName        String     @map("display_name") @db.VarChar(60)
+  email              String?    @unique @db.VarChar(254)
+  /// scrypt$N$r$p$salt$hash
+  passwordHash       String     @map("password_hash")
+  role               Role       @default(LEARNER)
+  status             UserStatus @default(ACTIVE)
+  /// Mật khẩu do admin đặt: phải đổi trước khi học.
+  mustChangePassword Boolean    @default(false) @map("must_change_password")
+  failedLogins       Int        @default(0) @map("failed_logins")
+  lockedUntil        DateTime?  @map("locked_until")
+  lastLoginAt        DateTime?  @map("last_login_at")
+  createdAt          DateTime   @default(now()) @map("created_at")
+  updatedAt          DateTime   @updatedAt @map("updated_at")
+
+  sessions        Session[]
+  progress        WordProgress[]
+  courseProgress  CourseProgress[]
+  studySessions   StudySession[]
+  sentRequests    Friendship[]     @relation("requester")
+  receivedRequest Friendship[]     @relation("addressee")
+  auditLogs       AuditLog[]       @relation("actor")
+
+  @@index([status, role])
+  @@map("users")
+}
+
+/// Phiên đăng nhập. Chỉ lưu mã băm của token; token gốc nằm trong cookie httpOnly.
+model Session {
+  id         String   @id @db.Char(64)
+  userId     Int      @map("user_id")
+  expiresAt  DateTime @map("expires_at")
+  /// "Ghi nhớ đăng nhập": hạn được gia hạn mỗi lần dùng.
+  persistent Boolean  @default(false)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+  userAgent  String?  @map("user_agent") @db.VarChar(255)
+  ip         String?  @db.VarChar(64)
+  createdAt  DateTime @default(now()) @map("created_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model Course {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique @db.VarChar(60)
+  title       String   @db.VarChar(120)
+  description String
+  level       String   @db.VarChar(10)
+  cover       String?
+  position    Int      @default(0)
+  published   Boolean  @default(true)
+  /// Mã băm nội dung, để trình duyệt biết khi nào cần tải lại danh sách từ.
+  version     String   @db.VarChar(64)
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  lessons        Lesson[]
+  words          Word[]
+  progress       WordProgress[]
+  courseProgress CourseProgress[]
+  studySessions  StudySession[]
+
+  @@map("courses")
+}
+
+/// Nhóm từ trong khóa: từ loại (Tettei) hoặc chủ đề (Speed Master).
+model Lesson {
+  id       Int    @id @default(autoincrement())
+  courseId Int    @map("course_id")
+  code     String @db.VarChar(20)
+  title    String @db.VarChar(200)
+  position Int
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  words    Word[]
+
+  @@unique([courseId, code])
+  @@map("lessons")
+}
+
+model Word {
+  id         Int     @id @default(autoincrement())
+  courseId   Int     @map("course_id")
+  lessonId   Int     @map("lesson_id")
+  /// Thứ tự trong sách, bắt đầu từ 0.
+  position   Int
+  term       String  @db.VarChar(100)
+  reading    String  @db.VarChar(200)
+  meaning    String
+  annotation String?
+  page       Int?
+  note       String?
+  audio      String? @db.VarChar(40)
+  featured   Boolean @default(false)
+  /// Cách dùng, cụm thường gặp, phân biệt, điểm dễ sai.
+  details    Json?
+  /// [{ ja: [[chữ, furigana?]], vi, audio? }]
+  examples   Json
+
+  course   Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lesson   Lesson         @relation(fields: [lessonId], references: [id], onDelete: Restrict)
+  progress WordProgress[]
+
+  @@unique([courseId, position])
+  @@index([lessonId])
+  @@map("words")
+}
+
+/// Trạng thái từng từ của từng người. rev tăng theo người và khóa học, để thiết bị chỉ tải phần đã đổi.
+model WordProgress {
+  userId    Int     @map("user_id")
+  wordId    Int     @map("word_id")
+  courseId  Int     @map("course_id")
+  /// 0 chưa học, 1 đã nhớ, 2 cần ôn.
+  status    Int     @db.SmallInt
+  level     Int?    @db.SmallInt
+  due       Int?
+  changedAt BigInt  @map("changed_at")
+  saved     Boolean @default(false)
+  savedAt   BigInt  @default(0) @map("saved_at")
+  rev       BigInt
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  word   Word   @relation(fields: [wordId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, wordId])
+  @@index([userId, courseId, rev])
+  @@map("word_progress")
+}
+
+/// Bộ đếm rev và lộ trình tuần của một người trong một khóa.
+model CourseProgress {
+  userId    Int      @map("user_id")
+  courseId  Int      @map("course_id")
+  rev       BigInt   @default(0)
+  plan      Json?
+  planRev   BigInt   @default(0) @map("plan_rev")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, courseId])
+  @@map("course_progress")
+}
+
+/// Một lần học: từng lượt trả lời và tổng đã tính sẵn để thống kê nhanh.
+model StudySession {
+  userId    Int      @map("user_id")
+  id        String   @db.VarChar(64)
+  courseId  Int      @map("course_id")
+  mode      String   @db.VarChar(16)
+  label     String   @db.VarChar(80)
+  day       DateTime @db.Date
+  startedAt BigInt   @map("started_at")
+  endedAt   BigInt   @map("ended_at")
+  seconds   Int
+  total     Int
+  answered  Int
+  correct   Int
+  wrong     Int
+  fresh     Int
+  /// [[wordId, kết quả, từ mới]]
+  answers   Json
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@id([userId, id])
+  @@index([userId, day])
+  @@map("study_sessions")
+}
+
+model Friendship {
+  id          Int              @id @default(autoincrement())
+  requesterId Int              @map("requester_id")
+  addresseeId Int              @map("addressee_id")
+  status      FriendshipStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  respondedAt DateTime?        @map("responded_at")
+
+  requester User @relation("requester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee User @relation("addressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterId, addresseeId])
+  @@index([addresseeId, status])
+  @@map("friendships")
+}
+
+/// Nhật ký thao tác quan trọng: đăng nhập, quản trị tài khoản. Không bao giờ ghi mật khẩu.
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  actorId   Int?     @map("actor_id")
+  action    String   @db.VarChar(40)
+  targetId  Int?     @map("target_id")
+  detail    Json?
+  ip        String?  @db.VarChar(64)
+  createdAt DateTime @default(now()) @map("created_at")
+  actor     User?    @relation("actor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+/// Cài đặt hệ thống dạng key/value: phiên bản nội dung, dấu đã chuyển dữ liệu cũ, mật khẩu admin theo biến môi trường.
+model Setting {
+  key       String   @id @db.VarChar(60)
+  value     Json
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}

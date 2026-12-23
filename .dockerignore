@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.next
+apps/web/out
+apps/api/src/generated
+.git
+.github
+.env
+.env.*
+data
+*.log
+.DS_Store

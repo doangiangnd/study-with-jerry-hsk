@@ -1,0 +1,27 @@
+{
+    "name": "study-with-jerry",
+    "private": true,
+    "engines": {
+        "node": "22.x"
+    },
+    "workspaces": [
+        "packages/*",
+        "apps/*"
+    ],
+    "scripts": {
+        "build": "npm run build -w @swj/shared && npm run build -w @swj/api && npm run build -w @swj/web",
+        "start": "npm run start -w @swj/api",
+        "dev:api": "npm run dev -w @swj/api",
+        "dev:web": "npm run dev -w @swj/web",
+        "test": "npm run build -w @swj/shared && npm test -w @swj/shared && npm test -w @swj/api",
+        "lint": "npm run typecheck -w @swj/api && npm run typecheck -w @swj/web",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
+    },
+    "overrides": {
+        "effect": "^3.22.1"
+    },
+    "devDependencies": {
+        "prettier": "^3.10.2"
+    }
+}

@@ -1,0 +1,47 @@
+# Docker cho Study with Jerry · Tiếng Trung HSK. Chỉ mở cổng trên 127.0.0.1.
+#   make db          chỉ bật PostgreSQL (make dev dùng, cổng 5434)
+#   make docker-up   bật PostgreSQL + ứng dụng đã build, mở http://localhost:8080
+name: study-with-jerry-hsk
+
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: swj-hsk-db
+    environment:
+      POSTGRES_USER: swj
+      POSTGRES_PASSWORD: swj
+      POSTGRES_DB: swj
+    ports:
+      - '127.0.0.1:${DB_PORT:-5434}:5432'
+    volumes:
+      - swj-hsk-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U swj -d swj']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    # Chỉ chạy khi bật profile app, để make dev chỉ cần database.
+    profiles: ['app']
+    build: .
+    image: study-with-jerry-hsk
+    container_name: swj-hsk-app
+    environment:
+      DATABASE_URL: postgres://swj:swj@db:5432/swj
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      # Mật khẩu admin, từ 12 ký tự. Chỉ dùng trên máy; lên server thật thì đặt giá trị khác.
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin-docker-2026}
+      # Chạy http://localhost nên cookie không đòi HTTPS.
+      COOKIE_SECURE: 'false'
+      DATABASE_POOL: '5'
+    ports:
+      - '127.0.0.1:${APP_PORT:-8080}:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  swj-hsk-db:
