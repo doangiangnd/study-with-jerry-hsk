@@ -15,6 +15,7 @@ WEB_DEV_PORT  ?= 3101
 DB_PORT       ?= 5434
 APP_PORT      ?= 8080
 HSK_SOURCE    ?= $(HOME)/Downloads/Study-with-Jerry
+HSK56_SOURCE  ?= $(HOME)/Downloads/Jerry_HSK_1-6_v11_5400_Render
 DEV_DB_URL    := postgres://swj:swj@127.0.0.1:$(DB_PORT)/swj
 ADMIN_USER    ?= admin
 ADMIN_PASS    ?= admin-dev-2026
@@ -30,11 +31,11 @@ C := \033[36m
 D := \033[2m
 R := \033[0m
 
-.PHONY: help urls install db db-stop build migrate seed dev web-dev test typecheck clean-db format format-check import-book import-hsk docker-up docker-down docker-logs
+.PHONY: help urls install db db-stop build migrate seed dev web-dev test typecheck clean-db format format-check import-book import-hsk import-hsk56 docker-up docker-down docker-logs
 
 help: ## Xem lệnh và đường dẫn
 	@printf "\n$(B)Study with Jerry · Tiếng Trung HSK$(R) $(D)· NestJS + Next.js + Ant Design + PostgreSQL$(R)\n\n"
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  $(C)make %-10s$(R) %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*## "}{printf "  $(C)make %-10s$(R) %s\n", $$1, $$2}'
 	@$(MAKE) --no-print-directory urls
 
 urls: ## In các đường dẫn và tài khoản dùng thử
@@ -92,8 +93,8 @@ test: ## Chạy kiểm thử (cần Docker để tạo database thử)
 	npm test -w @swj/shared
 	TEST_DATABASE_URL=$(DEV_DB_URL) npm test -w @swj/api
 
-import-book: ## Thêm/cập nhật sách: make import-book FROM=sach.json SLUG=hsk-5 TITLE="HSK 5" DESC="..." [LEVEL="HSK 5"] [POSITION=21]
-	@test -n "$(FROM)" -a -n "$(SLUG)" -a -n "$(TITLE)" -a -n "$(DESC)" || { echo 'Cần FROM, SLUG, TITLE, DESC. Ví dụ: make import-book FROM=~/Downloads/hsk5.json SLUG=hsk-5 TITLE="HSK 5" DESC="..."'; exit 1; }
+import-book: ## Thêm/cập nhật sách: make import-book FROM=sach.json SLUG=sach-moi TITLE="Sách mới" DESC="..." [LEVEL="HSK"] [POSITION=21]
+	@test -n "$(FROM)" -a -n "$(SLUG)" -a -n "$(TITLE)" -a -n "$(DESC)" || { echo 'Cần FROM, SLUG, TITLE, DESC. Ví dụ: make import-book FROM=~/Downloads/sach.json SLUG=sach-moi TITLE="Sách mới" DESC="..."'; exit 1; }
 	npm run build -w @swj/shared --silent
 	cd apps/api && node scripts/import-book.mjs --from "$(FROM)" --slug "$(SLUG)" --title "$(TITLE)" --description "$(DESC)" \
 		--level "$(or $(LEVEL),HSK)" $(if $(POSITION),--position $(POSITION)) $(if $(COVER),--cover "$(COVER)")
@@ -102,6 +103,10 @@ import-book: ## Thêm/cập nhật sách: make import-book FROM=sach.json SLUG=h
 import-hsk: ## Tạo lại 13 khóa tiếng Trung từ gói Study-with-Jerry: make import-hsk [HSK_SOURCE=...]
 	npm run build -w @swj/shared --silent
 	cd apps/api && node scripts/import-hsk.mjs --from "$(HSK_SOURCE)"
+
+import-hsk56: ## Tạo lại 4 khóa HSK 5, HSK 6 từ gói Jerry_HSK_1-6: make import-hsk56 [HSK56_SOURCE=...]
+	npm run build -w @swj/shared --silent
+	cd apps/api && node scripts/import-hsk56.mjs --from "$(HSK56_SOURCE)"
 
 docker-up: ## Chạy cả ứng dụng trong Docker ở http://localhost:8080
 	@docker info >/dev/null 2>&1 || { echo "Docker chưa chạy. Hãy mở Docker Desktop rồi chạy lại."; exit 1; }

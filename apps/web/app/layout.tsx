@@ -6,7 +6,7 @@ import './globals.css';
 export const metadata: Metadata = {
     title: { default: 'Study with Jerry · Tiếng Trung HSK', template: '%s · Study with Jerry' },
     description:
-        'Học tiếng Trung HSK 1-4 và Giáo trình Hán ngữ theo lộ trình 30 từ mỗi ngày, có pinyin, câu ví dụ, giọng đọc và ôn cách quãng.',
+        'Học tiếng Trung HSK 1-6 và Giáo trình Hán ngữ theo lộ trình 30 từ mỗi ngày, có pinyin, câu ví dụ, giọng đọc và ôn cách quãng.',
     icons: { icon: '/icon.svg', apple: '/icons/apple-touch-icon.png' },
     appleWebApp: { capable: true, title: 'Jerry HSK', statusBarStyle: 'default' },
     robots: { index: false, follow: false },

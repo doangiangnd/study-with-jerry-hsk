@@ -7,11 +7,13 @@
 //
 // Khóa tạo ra: HSK 1-4 (giáo trình HSK 3.0), Từ vựng HSK 3.0, Ngữ pháp HSK 3.0, Giáo trình Hán ngữ 1-6, 贯通中文.
 // Câu ví dụ lấy từ hội thoại, ngữ pháp và bài đọc của cả gói: ưu tiên câu cùng bài, có đúng từ đang học, câu ngắn.
+// HSK 5, 6 nằm ở gói khác: xem import-hsk56.mjs (giữ vị trí 5, 6, 8, 9 trong danh sách khóa).
 // Chạy lại sẽ ghi đè file; tiến độ học giữ theo thứ tự từ trong khóa.
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import shared from '@swj/shared';
+import { grab as readPack } from './pack.mjs';
 
 const { convertBook, sentenceSegments } = shared;
 const { values: args } = parseArgs({ options: { from: { type: 'string' } } });
@@ -22,34 +24,7 @@ if (!args.from) {
 const PUBLIC = join(args.from, 'public');
 const OUT = join(import.meta.dirname, '..', 'prisma', 'content');
 
-/** Đọc giá trị JSON gán cho một biến trong file JS (const name=… hoặc mọi Object.assign(name,…)). */
-function grab(file, name, assign = false) {
-    const src = readFileSync(join(PUBLIC, file), 'utf8');
-    const key = assign ? `Object.assign(${name},` : `const ${name}=`;
-    const found = [];
-    for (let from = 0; ;) {
-        const start = src.indexOf(key, from);
-        if (start < 0) break;
-        const i = start + key.length;
-        let depth = 0,
-            quote = null,
-            k = i;
-        for (; k < src.length; k++) {
-            const c = src[k];
-            if (quote) {
-                if (c === '\\') k++;
-                else if (c === quote) quote = null;
-            } else if (c === '"') quote = c;
-            else if (c === '[' || c === '{') depth++;
-            else if ((c === ']' || c === '}') && !--depth) break;
-        }
-        found.push(JSON.parse(src.slice(i, k + 1)));
-        from = k;
-        if (!assign) break;
-    }
-    if (!found.length) throw new Error(`không thấy ${name} trong ${file}`);
-    return assign ? found : found[0];
-}
+const grab = (file, name) => readPack(join(PUBLIC, file), name);
 
 const lessons = grab('course.js', 'lessons'),
     parts = grab('course.js', 'parts'),
@@ -232,7 +207,7 @@ for (const level of [1, 2, 3, 4]) {
             title: 'Từ vựng HSK 3.0 · Cấp 1–4',
             description: `${officialWords.length.toLocaleString('vi')} từ trong bảng từ chính thức HSK 3.0 cấp 1 đến 4, chia phần 25 từ theo thứ tự pinyin, có từ loại và câu ví dụ.`,
             level: 'HSK 3.0',
-            position: 5,
+            position: 7,
             cover: '/images/tu-vung-hsk.webp',
         },
         source,
@@ -271,7 +246,7 @@ for (const level of [1, 2, 3, 4]) {
             title: 'Ngữ pháp HSK 3.0 · Cấp 1–4',
             description: `${officialGrammar.length} điểm ngữ pháp trong đề cương HSK 3.0 cấp 1 đến 4, mỗi điểm có giải thích ngắn và câu mẫu.`,
             level: 'HSK 3.0',
-            position: 6,
+            position: 10,
             cover: '/images/ngu-phap-hsk.webp',
         },
         source,
@@ -309,7 +284,7 @@ for (const level of [1, 2, 3, 4]) {
                 title: `Giáo trình Hán ngữ ${book}`,
                 description: `Bài ${first}–${last} của bộ Giáo trình Hán ngữ (6 quyển): từ mới từng bài, ghi chú cách dùng và câu trong bài khóa.`,
                 level: 'Hán ngữ',
-                position: 6 + book,
+                position: 10 + book,
                 cover: `/images/${slug}.webp`,
             },
             source,

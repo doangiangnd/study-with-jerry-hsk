@@ -1,6 +1,6 @@
 # Study with Jerry · Tiếng Trung HSK
 
-Web học tiếng Trung cho người Việt: HSK 1–4 (giáo trình HSK 3.0), bảng từ và ngữ pháp HSK 3.0, Giáo trình Hán ngữ 1–6 và 贯通中文. Lộ trình 30 từ mỗi ngày, ôn cách quãng, thẻ nhớ, chọn nghĩa, chọn pinyin, điền từ vào câu, luyện nghe, thi thử, bạn học và trang quản trị.
+Web học tiếng Trung cho người Việt: HSK 1–4 (giáo trình HSK 3.0), bài học HSK 5–6, bảng từ HSK 3.0 cấp 1–6, ngữ pháp HSK 3.0 cấp 1–4, Giáo trình Hán ngữ 1–6 và 贯通中文. Lộ trình 30 từ mỗi ngày, ôn cách quãng, thẻ nhớ, chọn nghĩa, chọn pinyin, điền từ vào câu, luyện nghe, thi thử, bạn học và trang quản trị.
 
 Dự án độc lập, cùng kiến trúc với web học tiếng Nhật [study-with-jerry-n1](https://github.com/doangiangnd/study-with-jerry-n1), tông màu vàng đất.
 
@@ -8,20 +8,25 @@ Dự án độc lập, cùng kiến trúc với web học tiếng Nhật [study-
 
 ## Nội dung
 
-| Khóa                         | Bài | Từ    |
-| ---------------------------- | --- | ----- |
-| HSK 1 · Giáo trình chuẩn     | 15  | 368   |
-| HSK 2 · Giáo trình chuẩn     | 15  | 278   |
-| HSK 3 · Giáo trình chuẩn     | 18  | 521   |
-| HSK 4 · Giáo trình chuẩn     | 20  | 889   |
-| Từ vựng HSK 3.0 · Cấp 1–4    | 80  | 2.000 |
-| Ngữ pháp HSK 3.0 · Cấp 1–4   | 18  | 339   |
-| Giáo trình Hán ngữ 1–6       | 76  | 2.866 |
-| 贯通中文 · Hội thoại thực tế | 15  | 325   |
+| Khóa                          | Bài | Từ    |
+| ----------------------------- | --- | ----- |
+| HSK 1 · Giáo trình chuẩn      | 15  | 368   |
+| HSK 2 · Giáo trình chuẩn      | 15  | 278   |
+| HSK 3 · Giáo trình chuẩn      | 18  | 521   |
+| HSK 4 · Giáo trình chuẩn      | 20  | 889   |
+| HSK 5 · Bài học theo chủ đề   | 28  | 207   |
+| HSK 6 · Bài học luyện kỹ năng | 30  | 224   |
+| Từ vựng HSK 3.0 · Cấp 1–4     | 80  | 2.000 |
+| Từ vựng HSK 3.0 · Cấp 5       | 64  | 1.600 |
+| Từ vựng HSK 3.0 · Cấp 6       | 72  | 1.800 |
+| Ngữ pháp HSK 3.0 · Cấp 1–4    | 18  | 339   |
+| Giáo trình Hán ngữ 1–6        | 76  | 2.866 |
+| 贯通中文 · Hội thoại thực tế  | 15  | 325   |
 
 - Mỗi từ có pinyin, nghĩa, từ loại, cấp HSK và tối đa 2 câu ví dụ có pinyin trên từng từ (lấy từ hội thoại, ngữ pháp và bài khóa trong gói dữ liệu, ưu tiên câu cùng bài).
 - Giọng đọc dùng giọng tiếng Trung (zh-CN) có sẵn trên thiết bị (Web Speech API), không cần tải file âm thanh. Tốc độ đọc chỉnh ở trang Tài khoản.
-- Tạo lại toàn bộ từ gói dữ liệu gốc: `make import-hsk HSK_SOURCE=~/Downloads/Study-with-Jerry` (chỉ đọc dữ liệu, không chạy mã của gói).
+- Tạo lại từ gói dữ liệu gốc (chỉ đọc dữ liệu, không chạy mã của gói): `make import-hsk HSK_SOURCE=~/Downloads/Study-with-Jerry` cho 13 khóa đầu, `make import-hsk56 HSK56_SOURCE=~/Downloads/Jerry_HSK_1-6_v11_5400_Render` cho 4 khóa HSK 5–6.
+- Khóa HSK 5–6: câu mẫu ghép sai từ và nghĩa dịch sai của gói được sửa trong `apps/api/scripts/hsk56-examples.mjs`. Một phần câu lấy từ Tatoeba (CC BY 2.0 FR), danh sách ghi công ở [nguon-cau-vi-du.txt](apps/web/public/files/nguon-cau-vi-du.txt) (trên web: `/files/nguon-cau-vi-du.txt`).
 
 ## Chạy trên máy
 
@@ -83,7 +88,7 @@ Không có `make` thì dùng thẳng `docker compose --profile app up -d --build
 ```
 
 - **Trang Quản trị → Sách → Nhập sách:** chọn file, điền mã, tên và mô tả, bấm **Kiểm tra** để xem số bài, số từ và lỗi, rồi **Nhập sách**. Sách được ghi thẳng vào database, không cần deploy. Nhập lại cùng mã sẽ cập nhật sách đó; tiến độ học giữ theo thứ tự từ, nên chỉ thêm từ vào cuối. Ẩn sách bằng công tắc **Hiện cho học viên**.
-- **Trong code:** `make import-book FROM=hsk5.json SLUG=hsk-5 TITLE="HSK 5" DESC="Mô tả." LEVEL="HSK 5" POSITION=21` ghi `apps/api/prisma/content/hsk-5.json`; server nạp file khi khởi động. Sách dạng này trang Quản trị không nhập đè được.
+- **Trong code:** `make import-book FROM=sach.json SLUG=sach-moi TITLE="Sách mới" DESC="Mô tả." LEVEL="HSK" POSITION=21` ghi `apps/api/prisma/content/sach-moi.json`; server nạp file khi khởi động. Sách dạng này trang Quản trị không nhập đè được.
 - Pinyin của câu ví dụ được ghép lên từng chữ Hán khi số âm tiết khớp số chữ; không khớp thì câu hiện không có pinyin.
 
 ## Cấu trúc
@@ -92,7 +97,7 @@ Không có `make` thì dùng thẳng `docker compose --profile app up -d --build
 apps/
   api/                 NestJS: API, đăng nhập, phục vụ giao diện đã build
     prisma/            schema, migrations, nội dung khóa học (JSON, tự nạp vào database)
-    scripts/           import-hsk (tạo khóa từ gói cũ), import-book (thêm sách), seed-demo
+    scripts/           import-hsk, import-hsk56 (tạo khóa từ gói dữ liệu), import-book (thêm sách), seed-demo
     src/common/        bảo mật (phiên, CSRF, mật khẩu), kiểm tra dữ liệu vào
     src/modules/       auth, account, admin, courses, progress, study, friends, audit, web
     test/              kiểm thử API (tạo database riêng cho mỗi lần chạy)
