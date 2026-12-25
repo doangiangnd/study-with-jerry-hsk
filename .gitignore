@@ -3,3 +3,5 @@ node_modules/
 data/
 .env
 dist/
+# Bản thu đề thi có bản quyền: chỉ để ở máy hoặc repo riêng tư, tạo bằng `make import-media`
+apps/api/media/*.m4a

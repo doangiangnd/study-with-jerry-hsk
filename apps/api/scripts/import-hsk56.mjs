@@ -2,12 +2,12 @@
 //
 //   node scripts/import-hsk56.mjs --from <thư mục Jerry_HSK_1-6_v11_5400_Render>
 //
-// Chỉ đọc dữ liệu trong dist/*.js (xem pack.mjs), không chạy file nào của gói; âm thanh MP3, ảnh và giao diện không dùng.
+// Chỉ đọc dữ liệu trong dist/*.js (xem pack.mjs), không chạy file nào của gói. Đề thi, bài đọc, âm thanh: xem import-media.mjs.
 // HSK 1-4 trong gói này trùng với các khóa của import-hsk.mjs nên không nhập lại.
 //
 // Khóa tạo ra: hsk-5, hsk-6 (bài học theo chủ đề), tu-vung-hsk-5, tu-vung-hsk-6 (bảng từ đầy đủ), và danh sách nguồn
 // câu Tatoeba (CC BY 2.0 yêu cầu ghi công) ở apps/web/public/files/nguon-cau-vi-du.txt.
-// Chạy lại sẽ ghi đè file; tiến độ học giữ theo thứ tự từ trong khóa.
+// Chạy lại sẽ ghi đè file (chạy import-media sau đó để gắn lại MP3); tiến độ học giữ theo thứ tự từ trong khóa.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';

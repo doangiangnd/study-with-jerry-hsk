@@ -1,6 +1,6 @@
 # Study with Jerry · Tiếng Trung HSK
 
-Web học tiếng Trung cho người Việt: HSK 1–4 (giáo trình HSK 3.0), bài học HSK 5–6, bảng từ HSK 3.0 cấp 1–6, ngữ pháp HSK 3.0 cấp 1–4, Giáo trình Hán ngữ 1–6 và 贯通中文. Lộ trình 30 từ mỗi ngày, ôn cách quãng, thẻ nhớ, chọn nghĩa, chọn pinyin, điền từ vào câu, luyện nghe, thi thử, bạn học và trang quản trị.
+Web học tiếng Trung cho người Việt: HSK 1–4 (giáo trình HSK 3.0), bài học HSK 5–6, bảng từ HSK 3.0 cấp 1–6, ngữ pháp HSK 3.0 cấp 1–4, Giáo trình Hán ngữ 1–6 và 贯通中文. Lộ trình 30 từ mỗi ngày, ôn cách quãng, thẻ nhớ, chọn nghĩa, chọn pinyin, điền từ vào câu, luyện nghe, thi thử, bài đọc, đề thi HSK có bản thu, bạn học và trang quản trị.
 
 Dự án độc lập, cùng kiến trúc với web học tiếng Nhật [study-with-jerry-n1](https://github.com/doangiangnd/study-with-jerry-n1), tông màu vàng đất.
 
@@ -24,8 +24,10 @@ Dự án độc lập, cùng kiến trúc với web học tiếng Nhật [study-
 | 贯通中文 · Hội thoại thực tế  | 15  | 325   |
 
 - Mỗi từ có pinyin, nghĩa, từ loại, cấp HSK và tối đa 2 câu ví dụ có pinyin trên từng từ (lấy từ hội thoại, ngữ pháp và bài khóa trong gói dữ liệu, ưu tiên câu cùng bài).
-- Giọng đọc dùng giọng tiếng Trung (zh-CN) có sẵn trên thiết bị (Web Speech API), không cần tải file âm thanh. Tốc độ đọc chỉnh ở trang Tài khoản.
-- Tạo lại từ gói dữ liệu gốc (chỉ đọc dữ liệu, không chạy mã của gói): `make import-hsk HSK_SOURCE=~/Downloads/Study-with-Jerry` cho 13 khóa đầu, `make import-hsk56 HSK56_SOURCE=~/Downloads/Jerry_HSK_1-6_v11_5400_Render` cho 4 khóa HSK 5–6.
+- Âm thanh: từ có trong bảng từ HSK 3.0 phát file MP3 (`apps/web/public/audio/tu/<số thẻ>.mp3`, giọng tổng hợp). Từ khác, câu ví dụ và bài đọc dùng giọng tiếng Trung (zh-CN) của thiết bị (Web Speech API); mất mạng hoặc thiếu file MP3 thì cũng chuyển sang giọng này. Tốc độ đọc chỉnh ở trang Tài khoản. Nguồn âm thanh: [nguon-am-thanh.txt](apps/web/public/files/nguon-am-thanh.txt).
+- **Bài đọc** (`/bai-doc/`): 28 bài HSK 5 và 30 bài HSK 6, có từ mới, bản dịch hoặc phân tích, câu hỏi và bài mẫu.
+- **Đề thi** (`/de-thi/`): HSK 1–4 mỗi cấp 2 đề có bản thu, phần nghe của đề mẫu HSK 5, và 2 đề HSK 6 (bản thu ở trang nhà xuất bản). Thi có đồng hồ hoặc luyện tập; bài làm và kết quả lưu trên thiết bị. File nằm ở `apps/api/media/`, tải qua `/api/library/` nên phải đăng nhập. Bản thu (`*.m4a`) có bản quyền nên không đưa vào git; tạo ở máy bằng `make import-media`. Thiếu bản thu thì phần nghe HSK 1–4 đọc bằng giọng của thiết bị.
+- Tạo lại từ gói dữ liệu gốc (chỉ đọc dữ liệu, không chạy mã của gói): `make import-hsk HSK_SOURCE=~/Downloads/Study-with-Jerry` cho 13 khóa đầu, `make import-hsk56 HSK56_SOURCE=~/Downloads/Jerry_HSK_1-6_v11_5400_Render` cho 4 khóa HSK 5–6. Sau đó chạy `make import-media` để lấy đề thi, bài đọc và gắn lại file MP3 cho từ.
 - Khóa HSK 5–6: câu mẫu ghép sai từ và nghĩa dịch sai của gói được sửa trong `apps/api/scripts/hsk56-examples.mjs`. Một phần câu lấy từ Tatoeba (CC BY 2.0 FR), danh sách ghi công ở [nguon-cau-vi-du.txt](apps/web/public/files/nguon-cau-vi-du.txt) (trên web: `/files/nguon-cau-vi-du.txt`).
 
 ## Chạy trên máy
@@ -97,13 +99,14 @@ Không có `make` thì dùng thẳng `docker compose --profile app up -d --build
 apps/
   api/                 NestJS: API, đăng nhập, phục vụ giao diện đã build
     prisma/            schema, migrations, nội dung khóa học (JSON, tự nạp vào database)
-    scripts/           import-hsk, import-hsk56 (tạo khóa từ gói dữ liệu), import-book (thêm sách), seed-demo
+    media/             đề thi, bài đọc (JSON) và bản thu của đề (M4A)
+    scripts/           import-hsk, import-hsk56 (tạo khóa từ gói dữ liệu), import-media (đề thi, bài đọc, âm thanh), import-book (thêm sách), seed-demo
     src/common/        bảo mật (phiên, CSRF, mật khẩu), kiểm tra dữ liệu vào
-    src/modules/       auth, account, admin, courses, progress, study, friends, audit, web
+    src/modules/       auth, account, admin, courses, library, progress, study, friends, audit, web
     test/              kiểm thử API (tạo database riêng cho mỗi lần chạy)
   web/                 Next.js + Ant Design: giao diện, xuất thành trang tĩnh
     app/(auth)/        đăng nhập, đăng ký, đổi mật khẩu tạm
-    app/(app)/         tổng quan, khóa học, học, ôn tập, kết quả, bạn học, tài khoản, quản trị
+    app/(app)/         tổng quan, khóa học, học, ôn tập, bài đọc, đề thi, kết quả, bạn học, tài khoản, quản trị
 packages/shared/       kiểu dữ liệu và logic học dùng chung (lịch ôn, lộ trình, gộp tiến độ, pinyin, chuyển sách)
 ```
 

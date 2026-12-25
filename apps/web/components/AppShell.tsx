@@ -3,9 +3,11 @@ import {
     BarChartOutlined,
     BookOutlined,
     DownOutlined,
+    FileDoneOutlined,
     HomeOutlined,
     LogoutOutlined,
     MenuOutlined,
+    ReadOutlined,
     SafetyCertificateOutlined,
     TeamOutlined,
     UserOutlined,
@@ -32,6 +34,8 @@ interface NavItem {
 const NAV: NavItem[] = [
     { href: '/', label: 'Tổng quan', short: 'Trang chủ', icon: <HomeOutlined /> },
     { href: '/khoa-hoc/', label: 'Khóa học', short: 'Khóa học', icon: <BookOutlined /> },
+    { href: '/bai-doc/', label: 'Bài đọc', short: 'Bài đọc', icon: <ReadOutlined /> },
+    { href: '/de-thi/', label: 'Đề thi HSK', short: 'Đề thi', icon: <FileDoneOutlined /> },
     { href: '/ket-qua/', label: 'Kết quả học', short: 'Kết quả', icon: <BarChartOutlined /> },
     { href: '/ban-hoc/', label: 'Bạn học', short: 'Bạn học', icon: <TeamOutlined /> },
     { href: '/tai-khoan/', label: 'Tài khoản', short: 'Tài khoản', icon: <UserOutlined /> },
@@ -125,7 +129,8 @@ export function AppShell({ children }: { children: ReactNode }) {
         ],
     };
     const current = items.find(n => n.href === active);
-    const tabs = items.filter(n => n.href !== '/tai-khoan/' && n.href !== '/quan-tri/').slice(0, 4);
+    // Thanh tab chỉ đủ chỗ cho vài mục; các mục còn lại nằm trong menu và trang Khóa học.
+    const tabs = items.filter(n => ['/', '/khoa-hoc/', '/ket-qua/', '/ban-hoc/'].includes(n.href));
 
     const nav = (
         <>

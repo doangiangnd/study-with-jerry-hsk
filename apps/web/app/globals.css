@@ -2076,6 +2076,210 @@ a {
     }
 }
 
+/* ---------- Đề thi HSK và bài đọc ---------- */
+.exam-cell.good {
+    background: #eef0dc;
+    border-color: #6b7d2e;
+    color: #4e5c1c;
+}
+.exam-cell.bad {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: #8d2e1c;
+}
+.exam-cell.flagged {
+    box-shadow: inset 0 -4px 0 var(--amber);
+}
+.paper-recording {
+    display: flex;
+    flex: 1 1 240px;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    min-width: 0;
+}
+.paper-recording audio[controls] {
+    width: 100%;
+    max-width: 420px;
+    height: 40px;
+}
+.paper-recording-error {
+    color: var(--accent);
+    font-size: 13px;
+}
+.paper-passage {
+    margin: 0 0 14px;
+    font-family: var(--font-jp);
+    font-size: 19px;
+    line-height: 2;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+}
+.paper-blank {
+    display: inline-block;
+    min-width: 3em;
+    margin: 0 4px;
+    padding: 0 8px;
+    border-bottom: 2px solid var(--brand);
+    border-radius: 4px 4px 0 0;
+    background: var(--brand-soft);
+    color: var(--muted);
+    font-size: 0.85em;
+    line-height: 1.6;
+    text-align: center;
+    text-decoration: none;
+}
+.paper-blank.filled {
+    color: var(--brand-dark);
+    font-size: 1em;
+}
+.paper-bank {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    gap: 4px 14px;
+    margin: 0 0 8px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--paper);
+    list-style: none;
+}
+.paper-question {
+    display: grid;
+    gap: 10px;
+    padding: 16px 0;
+    border-top: 1px solid var(--line);
+    /* Chừa chỗ cho thanh đầu trang và thanh đồng hồ khi nhảy tới câu. */
+    scroll-margin-top: 150px;
+}
+.paper-group {
+    scroll-margin-top: 130px;
+}
+.paper-options .choice.ant-btn:disabled {
+    color: var(--ink);
+}
+.paper-question:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+.paper-question-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.paper-options {
+    display: grid;
+    gap: 8px;
+}
+.paper-letters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.paper-letter.ant-btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    font-weight: 600;
+}
+.paper-letter.picked {
+    border-color: var(--brand) !important;
+    background: var(--brand-soft) !important;
+    color: var(--brand-dark) !important;
+}
+.paper-letter.good {
+    border-color: #6b7d2e !important;
+    background: #eef0dc !important;
+    color: #4e5c1c !important;
+}
+.paper-letter.bad {
+    border-color: var(--accent) !important;
+    background: var(--accent-soft) !important;
+    color: #8d2e1c !important;
+}
+.paper-prompt {
+    margin: 0;
+    font-family: var(--font-jp);
+    font-size: 18px;
+    line-height: 1.7;
+}
+.paper-model {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--paper);
+}
+.paper-model small {
+    color: var(--muted);
+}
+.paper-model p {
+    margin: 4px 0;
+    font-family: var(--font-jp);
+    font-size: 17px;
+    line-height: 1.8;
+}
+.paper-why {
+    margin: 0;
+    color: var(--muted);
+    line-height: 1.6;
+}
+.reading {
+    display: grid;
+    gap: 16px;
+    max-width: 860px;
+    margin: 0 auto;
+    justify-items: stretch;
+}
+.reading > .ant-btn {
+    justify-self: start;
+    margin: 0 !important;
+}
+.reading > .page-head {
+    margin: 0;
+}
+.reading-card {
+    display: grid;
+    gap: 4px;
+    height: 100%;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--card);
+    box-shadow: var(--shadow);
+    text-decoration: none;
+    transition: border-color 0.15s;
+}
+.reading-card:hover {
+    border-color: var(--brand);
+}
+.reading-card b {
+    font-family: var(--font-jp);
+    font-size: 18px;
+}
+.reading-card span {
+    color: var(--muted);
+    font-size: 14px;
+}
+.reading-card small {
+    color: #4e5c1c;
+}
+.reading-words {
+    display: grid;
+    gap: 10px;
+    margin: 0 0 16px;
+    padding: 0;
+    list-style: none;
+}
+.reading-words li {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+}
+.reading-words b {
+    font-family: var(--font-jp);
+    font-size: 18px;
+}
+
 /* ---------- Ứng dụng (PWA) và mất mạng ---------- */
 .offline-bar {
     display: flex;

@@ -10,4 +10,5 @@ package-lock.json
 **/prisma/migrations/
 # Dữ liệu lớn: nội dung khóa học, gói âm thanh, tài liệu
 **/prisma/content/
+apps/api/media/
 **/public/

@@ -5,14 +5,15 @@ const PRECACHE = /*__PRECACHE__*/ [];
 const SHELL = `swj-shell-${VERSION}`;
 /** Dữ liệu khóa học và thông tin người đăng nhập: dùng khi mất mạng. Xóa khi đăng xuất. */
 const DATA = 'swj-data';
-/** Gói âm thanh đã nghe (mỗi gói vài MB): giữ tối đa AUDIO_MAX gói gần nhất. */
+/** File phát âm đã nghe (mỗi từ khoảng 5 KB): giữ tối đa AUDIO_MAX file gần nhất. */
 const AUDIO = 'swj-audio';
-const AUDIO_MAX = 24;
+const AUDIO_MAX = 1000;
 /** Mạng chậm (server đang khởi động lại) quá lâu thì mở trang đã lưu. */
 const PAGE_TIMEOUT = 3500;
 
 /** API chỉ đọc được lưu để dùng khi mất mạng. Tiến độ học không nằm ở đây: nó vốn lưu trên máy và tự đồng bộ. */
-const CACHED_API = /^\/api\/(auth\/me|courses(\/[\w-]+(\/words)?)?|stats\/(days|overview|sessions))$/;
+const CACHED_API =
+    /^\/api\/(auth\/me|courses(\/[\w-]+(\/words)?)?|stats\/(days|overview|sessions)|library\/[\w-]+\.json)$/;
 
 self.addEventListener('install', event => {
     event.waitUntil(

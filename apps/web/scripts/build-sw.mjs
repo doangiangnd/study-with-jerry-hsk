@@ -5,7 +5,7 @@ import { join, relative, sep } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
 const out = join(root, 'out');
-// Âm thanh (hàng trăm MB) chỉ lưu khi nghe; PDF tải riêng; trang lỗi không cần.
+// Âm thanh (vài chục MB) chỉ lưu khi nghe; PDF tải riêng; trang lỗi không cần.
 const SKIP = /^(audio|files|404|_not-found)(\/|$)|^404\.html$|^sw\.js$/;
 
 function walk(dir) {

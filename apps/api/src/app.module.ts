@@ -29,6 +29,7 @@ import { CoursesController } from './modules/courses/courses.controller';
 import { CoursesService } from './modules/courses/courses.service';
 import { FriendsController } from './modules/friends/friends.controller';
 import { FriendsService } from './modules/friends/friends.service';
+import { LibraryController } from './modules/library/library.controller';
 import { ProgressController } from './modules/progress/progress.controller';
 import { ProgressService } from './modules/progress/progress.service';
 import { StudyController } from './modules/study/study.controller';
@@ -76,6 +77,7 @@ class StartupService implements OnApplicationBootstrap {
         AdminController,
         BooksController,
         CoursesController,
+        LibraryController,
         ProgressController,
         StudyController,
         FriendsController,

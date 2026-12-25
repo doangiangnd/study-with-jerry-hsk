@@ -8,7 +8,7 @@
 // Khóa tạo ra: HSK 1-4 (giáo trình HSK 3.0), Từ vựng HSK 3.0, Ngữ pháp HSK 3.0, Giáo trình Hán ngữ 1-6, 贯通中文.
 // Câu ví dụ lấy từ hội thoại, ngữ pháp và bài đọc của cả gói: ưu tiên câu cùng bài, có đúng từ đang học, câu ngắn.
 // HSK 5, 6 nằm ở gói khác: xem import-hsk56.mjs (giữ vị trí 5, 6, 8, 9 trong danh sách khóa).
-// Chạy lại sẽ ghi đè file; tiến độ học giữ theo thứ tự từ trong khóa.
+// Chạy lại sẽ ghi đè file (chạy import-media sau đó để gắn lại MP3); tiến độ học giữ theo thứ tự từ trong khóa.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';

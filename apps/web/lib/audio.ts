@@ -2,17 +2,19 @@
 
 /**
  * Giọng đọc tiếng Trung. Mã âm thanh có hai dạng:
- * - 18 ký tự hex: bản ghi mp3 trong gói JSON của khóa (32 gói/khóa, mp3 dạng base64), file tĩnh được trình duyệt giữ lâu.
+ * - "#<số> <chữ>": file /audio/tu/<số>.mp3 (phát âm từ trong bảng từ HSK 3.0). Không tải được thì đọc phần chữ.
  * - Còn lại là chính chữ cần đọc: đọc bằng giọng tiếng Trung (zh-CN) có sẵn trên thiết bị (Web Speech API).
  * Chỉ một âm thanh phát tại một thời điểm; nhấn lại đúng nút đang phát thì dừng.
  *
- * Safari (iPhone) chỉ cho phát khi gọi play() ngay trong lúc người dùng nhấn, còn gói âm thanh phải tải
- * vài giây. Vì vậy lần nhấn đầu tiên phát ngay một đoạn im lặng để "mở khóa" thẻ audio; từ đó thẻ này
+ * Safari (iPhone) chỉ cho phát khi gọi play() ngay trong lúc người dùng nhấn, còn file phải tải một lúc.
+ * Vì vậy lần nhấn đầu tiên phát ngay một đoạn im lặng để "mở khóa" thẻ audio; từ đó thẻ này
  * được phép phát cả khi đã chờ tải xong và khi tự đọc ở chế độ Nghe.
  */
+import { parseMp3Code } from '@swj/shared';
+
 type Listener = (playing: string | null) => void;
 
-const packs = new Map<string, Promise<Record<string, string>>>();
+const files = new Map<number, Promise<Blob>>();
 const listeners = new Set<Listener>();
 /** WAV im lặng 10 ms. */
 const SILENT =
@@ -23,7 +25,7 @@ let audio: HTMLAudioElement | null = null,
     rate = 1,
     ticket = 0,
     unlocked = false,
-    /** Đang tải gói: bỏ qua sự kiện dừng của đoạn im lặng để nút vẫn hiện trạng thái đang phát. */
+    /** Đang tải file: bỏ qua sự kiện dừng của đoạn im lặng để nút vẫn hiện trạng thái đang phát. */
     loading = false,
     blobUrl: string | null = null;
 
@@ -52,19 +54,15 @@ function unlock(el: HTMLAudioElement) {
     });
 }
 
-/** base64 → URL blob: nhẹ hơn data URL dài vài trăm KB, và Safari phát ổn định hơn. */
-function toUrl(base64: string) {
-    const bin = atob(base64),
-        bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+function toUrl(blob: Blob) {
     if (blobUrl) URL.revokeObjectURL(blobUrl);
-    blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+    blobUrl = URL.createObjectURL(blob);
     return blobUrl;
 }
 
 /** Lỗi phát âm thanh kèm lý do, để báo đúng cho người học. */
 export class AudioError extends Error {
-    constructor(readonly reason: 'network' | 'blocked' | 'missing' | 'decode' | 'voice') {
+    constructor(readonly reason: 'blocked' | 'decode' | 'voice') {
         super(reason);
     }
 }
@@ -72,12 +70,8 @@ export class AudioError extends Error {
 export function audioErrorText(err: unknown): string {
     if (!(err instanceof AudioError)) return 'Chưa phát được âm thanh. Thử lại sau.';
     switch (err.reason) {
-        case 'network':
-            return 'Chưa tải được âm thanh. Kiểm tra mạng rồi thử lại.';
         case 'blocked':
             return 'Trình duyệt chưa cho phát âm thanh. Nhấn nút nghe lần nữa.';
-        case 'missing':
-            return 'Từ này chưa có âm thanh.';
         case 'decode':
             return 'Thiết bị không phát được âm thanh này.';
         case 'voice':
@@ -90,28 +84,20 @@ function setCurrent(value: string | null) {
     for (const l of listeners) l(value);
 }
 
-function pack(course: string, code: string) {
-    const group = parseInt(code.slice(0, 2), 16) >> 3,
-        id = `${course}/${group}`;
-    let task = packs.get(id);
+/** Tải qua fetch (không gán thẳng src) để service worker lưu được cả file, dùng khi mất mạng. */
+function load(num: number) {
+    let task = files.get(num);
     if (!task) {
-        task = fetch(`/audio/${course}/${group}.json`)
-            .catch(() => {
-                throw new AudioError('network');
-            })
-            .then(r => {
-                if (!r.ok) throw new AudioError('network');
-                return r.json() as Promise<Record<string, string>>;
-            });
-        task.catch(() => packs.delete(id));
-        packs.set(id, task);
-        // Giữ tối đa 4 gói trong bộ nhớ.
-        if (packs.size > 4) packs.delete(packs.keys().next().value!);
+        task = fetch(`/audio/tu/${num}.mp3`).then(r => {
+            if (!r.ok) throw new Error(`audio ${r.status}`);
+            return r.blob();
+        });
+        task.catch(() => files.delete(num));
+        files.set(num, task);
+        if (files.size > 200) files.delete(files.keys().next().value!);
     }
     return task;
 }
-
-const PACKED = /^[0-9a-f]{18}$/;
 
 const synth = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null);
 
@@ -145,27 +131,32 @@ function speak(id: string, text: string) {
     loading = false;
     audio?.pause();
     s.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'zh-CN';
     const v = chineseVoice();
-    if (v) u.voice = v;
-    // Giọng tổng hợp đọc hơi nhanh với người mới học.
-    u.rate = Math.min(2, 0.85 * rate);
     const done = () => {
         if (mine === ticket) setCurrent(null);
     };
-    u.onend = done;
-    u.onerror = done;
+    // Đọc từng câu: Chrome tự ngắt một đoạn dài sau khoảng 15 giây.
+    const sentences = text.match(/[^。！？；\n]+[。！？；\n]*[”’」』）]*/g) ?? [text];
     setCurrent(id);
-    s.speak(u);
+    sentences.forEach((sentence, i) => {
+        const u = new SpeechSynthesisUtterance(sentence);
+        u.lang = 'zh-CN';
+        if (v) u.voice = v;
+        // Giọng tổng hợp đọc hơi nhanh với người mới học.
+        u.rate = Math.min(2, 0.85 * rate);
+        if (i === sentences.length - 1) u.onend = done;
+        u.onerror = done;
+        s.speak(u);
+    });
 }
 
 /** Phát âm thanh; lỗi ném ra là AudioError. Bị âm thanh khác chen ngang thì kết thúc êm, không lỗi. */
 export async function play(course: string, code: string) {
-    if (!PACKED.test(code)) return speak(`${course}:${code}`, code);
+    const id = `${course}:${code}`,
+        file = parseMp3Code(code);
+    if (!file) return speak(id, code);
     synth()?.cancel();
-    const el = element(),
-        id = `${course}:${code}`;
+    const el = element();
     if (current === id && !el.paused) {
         el.pause();
         return;
@@ -175,23 +166,19 @@ export async function play(course: string, code: string) {
     el.pause();
     unlock(el);
     setCurrent(id);
-    let data: Record<string, string>;
+    let blob: Blob;
     try {
-        data = await pack(course, code);
-    } catch (err) {
-        if (mine === ticket) {
-            loading = false;
-            setCurrent(null);
-        }
-        throw err;
+        blob = await load(file.num);
+    } catch {
+        // Mất mạng hoặc thiếu file: đọc bằng giọng của thiết bị.
+        if (mine !== ticket) return;
+        loading = false;
+        setCurrent(null);
+        return speak(id, file.text);
     }
     if (mine !== ticket) return;
     loading = false;
-    if (!data[code]) {
-        setCurrent(null);
-        throw new AudioError('missing');
-    }
-    el.src = toUrl(data[code]);
+    el.src = toUrl(blob);
     el.playbackRate = rate;
     el.preservesPitch = true;
     setCurrent(id);

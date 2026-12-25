@@ -1,0 +1,7 @@
+Nguồn âm thanh
+
+Phát âm từng từ (5.400 file MP3): giọng tổng hợp theo pinyin bằng mô hình VITS sherpa-onnx-vits-zh-ll
+(https://huggingface.co/csukuangfj/sherpa-onnx-vits-zh-ll), lấy từ gói học liệu Jerry HSK 1-6 bản v11.
+
+Bản thu trong đề thi HSK 1-5: bản ghi của đề HSK 3.0 đi kèm gói, bản quyền thuộc đơn vị phát hành đề.
+Bản thu đề HSK 6 không lưu trong web, chỉ dẫn tới trang của nhà xuất bản.

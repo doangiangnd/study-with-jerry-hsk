@@ -1,6 +1,8 @@
 'use client';
+import { FileDoneOutlined, ReadOutlined } from '@ant-design/icons';
 import type { CourseSummary } from '@swj/shared';
 import { Col, Empty, Row, Segmented } from 'antd';
+import Link from 'next/link';
 import { useState } from 'react';
 import { CourseCard, type CourseTopic, courseTopics, TOPIC_LABEL } from '@/components/CourseCard';
 import { ErrorState, Loading, PageHeader } from '@/components/ui';
@@ -43,6 +45,24 @@ export default function CoursesPage() {
                 title="Khóa học"
                 description="Mỗi khóa có lộ trình 30 từ mới mỗi ngày, tra từ, sổ từ và các chế độ ôn tập riêng. Tiến độ được lưu trên máy chủ và đồng bộ giữa các thiết bị."
             />
+            <Row gutter={[14, 14]} style={{ marginBottom: 20 }}>
+                <Col xs={24} sm={12}>
+                    <Link href="/bai-doc/" className="reading-card">
+                        <b>
+                            <ReadOutlined /> Bài đọc
+                        </b>
+                        <span>Đoạn văn HSK 5, 6 kèm từ mới và câu hỏi</span>
+                    </Link>
+                </Col>
+                <Col xs={24} sm={12}>
+                    <Link href="/de-thi/" className="reading-card">
+                        <b>
+                            <FileDoneOutlined /> Đề thi HSK
+                        </b>
+                        <span>Đề HSK 1–6 có bản thu, tính giờ và chấm điểm</span>
+                    </Link>
+                </Col>
+            </Row>
             {courses.error ? (
                 <ErrorState error={courses.error} onRetry={() => void courses.refetch()} />
             ) : courses.isPending ? (

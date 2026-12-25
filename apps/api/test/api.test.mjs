@@ -2,7 +2,7 @@
 // Cần TEST_DATABASE_URL trỏ tới một PostgreSQL mà tài khoản có quyền CREATE DATABASE.
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -387,13 +387,72 @@ test('khóa học: danh sách, chi tiết, từ vựng có ETag', async () => {
         'reading',
         'term',
     ]);
-    assert.deepEqual([words.data[0].term, words.data[0].reading, words.data[0].audio], ['不客气', 'bú kèqi', '不客气']);
+    // Từ có bản MP3 trỏ tới file, kèm chữ để đọc bằng giọng của máy khi thiếu file.
+    const AUDIO = words.data[0].audio;
+    assert.match(AUDIO, /^#\d+ 不客气$/);
+    assert.deepEqual([words.data[0].term, words.data[0].reading, words.data[0].audio], ['不客气', 'bú kèqi', AUDIO]);
     assert.equal(
         (await user.call('GET', '/api/courses/hsk-1/words', undefined, { 'if-none-match': words.headers.get('etag') }))
             .status,
         304,
     );
     assert.equal((await user.get('/api/courses/khong-co')).status, 404);
+});
+
+test('đề thi và bài đọc: cần đăng nhập, dữ liệu đủ, bản thu tua được', async () => {
+    const anonymous = browser();
+    for (const file of ['de-thi.json', 'bai-doc.json', 'de-hsk-1-1.m4a'])
+        assert.equal((await anonymous.get(`/api/library/${file}`)).status, 401);
+
+    const user = await learner(await asAdmin());
+    const list = await user.get('/api/library/de-thi.json');
+    assert.equal(list.status, 200);
+    assert.equal(list.data.length, 11);
+    for (const summary of list.data) {
+        const paper = (await user.get(`/api/library/de-${summary.id}.json`)).data;
+        const questions = paper.groups.flatMap(g => g.questions);
+        assert.deepEqual(
+            questions.map(q => q.n),
+            questions.map((_, i) => i + 1),
+            summary.id,
+        );
+        assert.equal(questions.filter(q => q.key).length, summary.graded, summary.id);
+        for (const q of questions)
+            if (q.options) assert.ok(q.options['ABCDEF'.indexOf(q.key)], `${summary.id} câu ${q.n}`);
+        if (!paper.audio) assert.match(paper.audioLink, /^https:\/\//);
+    }
+    assert.equal((await user.get('/api/library/bai-doc.json')).data.length, 58);
+
+    // Bản thu thật không nằm trong repo: dùng một file tạm.
+    const recording = join(root, 'media', 'thu-nghiem.m4a');
+    writeFileSync(recording, Buffer.alloc(1000));
+    let part;
+    try {
+        part = await user.call('GET', '/api/library/thu-nghiem.m4a', undefined, { range: 'bytes=100-199' });
+    } finally {
+        rmSync(recording, { force: true });
+    }
+    assert.equal(part.status, 206);
+    assert.equal(part.headers.get('content-type'), 'audio/mp4');
+    assert.match(part.headers.get('content-range'), /^bytes 100-199\//);
+
+    for (const bad of ['khong-co.json', '..%2Fpackage.json', 'de-thi.txt'])
+        assert.equal((await user.get(`/api/library/${bad}`)).status, 404, bad);
+});
+
+test('âm thanh: mọi mã MP3 trong nội dung đều có file', () => {
+    const files = new Set(readdirSync(join(root, '..', 'web', 'public', 'audio', 'tu')));
+    const content = join(root, 'prisma', 'content');
+    let linked = 0;
+    for (const name of readdirSync(content).filter(f => f.endsWith('.json')))
+        for (const w of JSON.parse(readFileSync(join(content, name), 'utf8')).words) {
+            const m = /^#(\d+) (.+)$/.exec(w.audio ?? '');
+            if (!m) continue;
+            linked++;
+            assert.ok(files.has(`${m[1]}.mp3`), `${name}: ${w.term}`);
+            assert.equal(m[2], w.term);
+        }
+    assert.ok(linked > 5400);
 });
 
 test('tiến độ: hai thiết bị gộp theo từng từ, lộ trình ghi theo phiên bản', async () => {

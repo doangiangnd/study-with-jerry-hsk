@@ -31,7 +31,7 @@ C := \033[36m
 D := \033[2m
 R := \033[0m
 
-.PHONY: help urls install db db-stop build migrate seed dev web-dev test typecheck clean-db format format-check import-book import-hsk import-hsk56 docker-up docker-down docker-logs
+.PHONY: help urls install db db-stop build migrate seed dev web-dev test typecheck clean-db format format-check import-book import-hsk import-hsk56 import-media docker-up docker-down docker-logs
 
 help: ## Xem lệnh và đường dẫn
 	@printf "\n$(B)Study with Jerry · Tiếng Trung HSK$(R) $(D)· NestJS + Next.js + Ant Design + PostgreSQL$(R)\n\n"
@@ -46,6 +46,8 @@ urls: ## In các đường dẫn và tài khoản dùng thử
 	@printf "  Khóa học       $(G)http://localhost:$(PORT)/khoa-hoc/$(R)\n"
 	@printf "  Học HSK 1      $(G)http://localhost:$(PORT)/hoc/?course=hsk-1$(R)\n"
 	@printf "  Học Hán ngữ 1  $(G)http://localhost:$(PORT)/hoc/?course=han-ngu-1$(R)\n"
+	@printf "  Bài đọc        $(G)http://localhost:$(PORT)/bai-doc/$(R)\n"
+	@printf "  Đề thi         $(G)http://localhost:$(PORT)/de-thi/$(R)\n"
 	@printf "  Kết quả học    $(G)http://localhost:$(PORT)/ket-qua/$(R)\n"
 	@printf "  Bạn học        $(G)http://localhost:$(PORT)/ban-hoc/$(R)\n"
 	@printf "  Tài khoản      $(G)http://localhost:$(PORT)/tai-khoan/$(R)\n"
@@ -107,6 +109,10 @@ import-hsk: ## Tạo lại 13 khóa tiếng Trung từ gói Study-with-Jerry: ma
 import-hsk56: ## Tạo lại 4 khóa HSK 5, HSK 6 từ gói Jerry_HSK_1-6: make import-hsk56 [HSK56_SOURCE=...]
 	npm run build -w @swj/shared --silent
 	cd apps/api && node scripts/import-hsk56.mjs --from "$(HSK56_SOURCE)"
+
+import-media: ## Lấy đề thi, bài đọc, âm thanh từ gói Jerry_HSK_1-6 (chạy sau import-hsk, import-hsk56): make import-media [HSK56_SOURCE=...]
+	npm run build -w @swj/shared --silent
+	cd apps/api && node scripts/import-media.mjs --from "$(HSK56_SOURCE)"
 
 docker-up: ## Chạy cả ứng dụng trong Docker ở http://localhost:8080
 	@docker info >/dev/null 2>&1 || { echo "Docker chưa chạy. Hãy mở Docker Desktop rồi chạy lại."; exit 1; }
